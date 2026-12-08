@@ -11,25 +11,27 @@ import org.springframework.stereotype.Component;
 @Component
 public class TransactionEventConsumer {
 
-    private static final Logger log = LoggerFactory.getLogger(TransactionEventConsumer.class);
+  private static final Logger log = LoggerFactory.getLogger(TransactionEventConsumer.class);
 
-    private final RedisStateService redisStateService;
+  private final RedisStateService redisStateService;
 
-    public TransactionEventConsumer(RedisStateService redisStateService) {
-        this.redisStateService = redisStateService;
-    }
+  public TransactionEventConsumer(RedisStateService redisStateService) {
+    this.redisStateService = redisStateService;
+  }
 
-    @KafkaListener(topics = "payment-intents", groupId = "aegisgate-group")
-    public void consumeIntent(PaymentIntentEvent event) {
-        log.info("Consuming payment intent event for transaction: {}", event.transactionId());
-        redisStateService.addToken(event.transactionId(), "PAYMENT_INTENT_CREATED", 600);
-    }
+  @KafkaListener(topics = "payment-intents", groupId = "aegisgate-group")
+  public void consumeIntent(PaymentIntentEvent event) {
+    log.info("Consuming payment intent event for transaction: {}", event.transactionId());
+    redisStateService.addToken(event.transactionId(), "PAYMENT_INTENT_CREATED", 600);
+  }
 
-    @KafkaListener(topics = "payment-webhooks", groupId = "aegisgate-group")
-    public void consumeWebhook(WebhookReceivedEvent event) {
-        log.info("Consuming webhook received event for transaction: {}", event.transactionId());
-        String token = "SUCCESS".equalsIgnoreCase(event.status3ds()) ? 
-                       "3DS_WEBHOOK_RECEIVED:SUCCESS" : "3DS_WEBHOOK_RECEIVED:FAILED";
-        redisStateService.addToken(event.transactionId(), token, 600);
-    }
+  @KafkaListener(topics = "payment-webhooks", groupId = "aegisgate-group")
+  public void consumeWebhook(WebhookReceivedEvent event) {
+    log.info("Consuming webhook received event for transaction: {}", event.transactionId());
+    String token =
+        "SUCCESS".equalsIgnoreCase(event.status3ds())
+            ? "3DS_WEBHOOK_RECEIVED:SUCCESS"
+            : "3DS_WEBHOOK_RECEIVED:FAILED";
+    redisStateService.addToken(event.transactionId(), token, 600);
+  }
 }

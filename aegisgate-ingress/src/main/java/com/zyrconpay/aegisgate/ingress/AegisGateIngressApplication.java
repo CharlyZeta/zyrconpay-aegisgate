@@ -8,7 +8,7 @@ import org.springframework.context.annotation.ComponentScan;
 @ComponentScan(basePackages = {"com.zyrconpay.aegisgate.ingress", "com.zyrconpay.aegisgate.common"})
 public class AegisGateIngressApplication {
 
-    public static void main(String[] args) {
-        SpringApplication.run(AegisGateIngressApplication.class, args);
-    }
+  public static void main(String[] args) {
+    SpringApplication.run(AegisGateIngressApplication.class, args);
+  }
 }
