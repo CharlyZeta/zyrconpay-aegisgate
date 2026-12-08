@@ -5,21 +5,24 @@
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-KRaft-black.svg?style=for-the-badge&logo=apachekafka)](https://kafka.apache.org/)
 [![Redis](https://img.shields.io/badge/Redis-7%20Cluster%20Hashtags-red.svg?style=for-the-badge&logo=redis)](https://redis.io/)
 [![HashiCorp Vault](https://img.shields.io/badge/HashiCorp%20Vault-Dynamic%20Secrets-gray.svg?style=for-the-badge&logo=vault)](https://www.vaultproject.io/)
-[![Pitest Mutation](https://img.shields.io/badge/Pitest%20Mutation-95%25%2B-blueviolet.svg?style=for-the-badge)](https://pitest.org/)
+[![CI](https://github.com/CharlyZeta/zyrconpay-aegisgate/actions/workflows/ci.yml/badge.svg)](https://github.com/CharlyZeta/zyrconpay-aegisgate/actions/workflows/ci.yml)
+[![Status](https://img.shields.io/badge/Estado-MVP%20en%20construcci%C3%B3n-yellow.svg?style=for-the-badge)](#-cobertura-de-pruebas-y-métricas-de-calidad)
 [![ArchUnit Isolation](https://img.shields.io/badge/ArchUnit-Boundary%20Enforced-informational.svg?style=for-the-badge)](https://www.archunit.org/)
 [![React 18 Sandbox](https://img.shields.io/badge/Sandbox-React%2018%20%2B%20SSE-61DAFB.svg?style=for-the-badge&logo=react)](aegisgate-sandbox-ui)
 
 ![AegisGate 3DS Engine Hero Banner](docs/images/aegisgate_hero_banner.jpg)
 
-**AegisGate** es un motor de verificación y convergencia de transacciones **3D Secure (3DS)** de grado de producción, diseñado bajo una arquitectura reactiva orientada a eventos (*Event Sourcing* en base de datos en memoria) utilizando **Java 21 (Virtual Threads)** y **Spring Boot**. 
+> 🚧 **Estado: MVP en construcción.** Este README describe la arquitectura objetivo. Las cifras de latencia (P99 < 10 ms) y de mutation score (95%) son **objetivos de diseño**: todavía no hay benchmark ni reporte de Pitest publicados. El código actual cubre el esqueleto de módulos, la validación HMAC, la convergencia de tokens y el sandbox React.
 
-Su propósito central es reingenierizar y aislar el flujo de autenticación 3DS originalmente acoplado en monolitos (como plugins de WooCommerce/PHP), garantizando **protección absoluta contra ataques de bypass de seguridad**, resiliencia ante condiciones de carrera en webhooks asincrónicos, soporte multi-tenant dinámico y tiempos de respuesta en el borde menores a **10 ms (P99)**.
+**AegisGate** es un motor de verificación y convergencia de transacciones **3D Secure (3DS)**, diseñado bajo una arquitectura reactiva orientada a eventos (*Event Sourcing* en base de datos en memoria) utilizando **Java 21 (Virtual Threads)** y **Spring Boot**. 
+
+Su propósito central es reingenierizar y aislar el flujo de autenticación 3DS originalmente acoplado en monolitos (como plugins de WooCommerce/PHP), garantizando **protección absoluta contra ataques de bypass de seguridad**, resiliencia ante condiciones de carrera en webhooks asincrónicos, soporte multi-tenant dinámico y un objetivo de diseño de respuesta en el borde menor a **10 ms (P99)**.
 
 ---
 
 ## 📚 Manuales de Referencia Técnica Extendidos
 
-Para consultar la documentación técnica exhaustiva de grado de producción, accede a los manuales detallados en la carpeta [`docs/`](docs/):
+Para consultar la documentación técnica de la arquitectura objetivo, accede a los manuales detallados en la carpeta [`docs/`](docs/):
 
 * 📐 **[Manual de Arquitectura y Diseño Distribuido (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md)**: Justificación profunda de Java 21 Virtual Threads, WebFlux Ingress, Apache Kafka KRaft, Redis Cluster Hashtags, Caffeine Cache y diagramas Mermaid completos.
 * 🛡️ **[Modelo de Amenazas y Seguridad (`docs/SECURITY_AND_THREAT_MODEL.md`)](docs/SECURITY_AND_THREAT_MODEL.md)**: Análisis STRIDE / OWASP, mitigación atómica de bypass con dual tokens, HMAC-SHA256 constant-time, integración con HashiCorp Vault, alcance PCI-DSS y pruebas ArchUnit.
@@ -66,7 +69,7 @@ AegisGate **no es una pasarela de pagos convencional**. No almacena PANs (númer
 > [!IMPORTANT]
 > **Aislamiento de Alcance PCI-DSS y Restricciones Físicas de Código**
 > * **Reducción del Scope PCI-DSS**: El desacoplamiento estricto de AegisGate permite aislar el procesamiento criptográfico de desafíos 3DS. Las librerías de cobro directo (`direct-payment-service`) no tienen acceso al motor de orquestación.
-> * **Reglas de Fronteras Estructurales (ArchUnit)**: El test de fronteras [[AegisGateBoundaryTest.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/tests/src/test/java/com/zyrconpay/aegisgate/structural/AegisGateBoundaryTest.java)] prohíbe que el paquete de Ingress y los módulos de cobro directo tengan acceso o dependencias con el classpath del orquestador o capas de datos relacionales (JPA/Hibernate/JDBC).
+> * **Reglas de Fronteras Estructurales (ArchUnit)**: El test de fronteras [[AegisGateBoundaryTest.java](tests/src/test/java/com/zyrconpay/aegisgate/structural/AegisGateBoundaryTest.java)] prohíbe que el paquete de Ingress y los módulos de cobro directo tengan acceso o dependencias con el classpath del orquestador o capas de datos relacionales (JPA/Hibernate/JDBC).
 
 ```
 +-----------------------------------------------------------------------------+
@@ -143,7 +146,7 @@ sequenceDiagram
 
 ### 2. Diagrama de Flujo de Seguridad y Mitigación de Bypass
 
-Muestra el árbol de decisiones ejecutado por el script de convergencia atómica [[converge.lua](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-orchestrator/src/main/resources/scripts/converge.lua)] dentro de Redis:
+Muestra el árbol de decisiones ejecutado por el script de convergencia atómica [[converge.lua](aegisgate-orchestrator/src/main/resources/scripts/converge.lua)] dentro de Redis:
 
 ```mermaid
 graph TD
@@ -211,18 +214,18 @@ zyrconpay-aegisgate/
 
 ### 1. `aegisgate-common`
 * **Java 21 Records**: Todos los eventos y DTOs (`PaymentIntentEvent`, `WebhookReceivedEvent`, `VerificationEventSet`) se definen como `record` para garantizar inmutabilidad estricta y reducción de footprint de memoria.
-* **Caffeine Cache (`refreshAfterWrite`)**: En [[MerchantProfileCache.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-common/src/main/java/com/zyrconpay/aegisgate/common/cache/MerchantProfileCache.java)], se implementa `LoadingCache` con `expireAfterWrite(300s)` y `refreshAfterWrite(240s)`. Esto garantiza que la resolución de secretos multi-tenant desde Vault sea asincrónica y no bloquee hilos receptores en peticiones activas.
-* **Spring Cloud Vault**: [[VaultMerchantCredentialService.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-common/src/main/java/com/zyrconpay/aegisgate/common/service/VaultMerchantCredentialService.java)] consulta dinámicamente `/secret/data/merchants/{merchantId}` para obtener las claves de firma HMAC.
+* **Caffeine Cache (`refreshAfterWrite`)**: En [[MerchantProfileCache.java](aegisgate-common/src/main/java/com/zyrconpay/aegisgate/common/cache/MerchantProfileCache.java)], se implementa `LoadingCache` con `expireAfterWrite(300s)` y `refreshAfterWrite(240s)`. Esto garantiza que la resolución de secretos multi-tenant desde Vault sea asincrónica y no bloquee hilos receptores en peticiones activas.
+* **Spring Cloud Vault**: [[VaultMerchantCredentialService.java](aegisgate-common/src/main/java/com/zyrconpay/aegisgate/common/service/VaultMerchantCredentialService.java)] consulta dinámicamente `/secret/data/merchants/{merchantId}` para obtener las claves de firma HMAC.
 
 ### 2. `aegisgate-ingress`
 * **Spring WebFlux (Programación Reactiva)**: Permite procesar miles de peticiones salientes/entrantes simultáneas con un número mínimo de hilos de I/O (Netty loop).
-* **Validación Cero-Latencia de HMAC-SHA256**: [[SignatureValidationService.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-ingress/src/main/java/com/zyrconpay/aegisgate/ingress/service/SignatureValidationService.java)] computa y compara la firma de los webhooks entrantes en tiempo constante para mitigar timing attacks.
-* **Respuesta `<10ms` (P99)**: Al certificar la firma, publica el evento en Apache Kafka y responde `HTTP 202 Accepted` de inmediato.
+* **Validación Cero-Latencia de HMAC-SHA256**: [[SignatureValidationService.java](aegisgate-ingress/src/main/java/com/zyrconpay/aegisgate/ingress/service/SignatureValidationService.java)] computa y compara la firma de los webhooks entrantes en tiempo constante para mitigar timing attacks.
+* **Objetivo de respuesta `<10ms` (P99)**: Al certificar la firma, publica el evento en Apache Kafka y responde `HTTP 202 Accepted` de inmediato.
 
 ### 3. `aegisgate-orchestrator`
 * **Java 21 Virtual Threads**: Configurado vía `spring.threads.virtual.enabled=true`. Cada mensaje consumido de Kafka es procesado por un Virtual Thread liviano, maximizando el rendimiento sin agotar el pool de hilos nativos del sistema operativo.
-* **Redis Cluster Hashtags & Script Lua**: [[RedisStateService.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-orchestrator/src/main/java/com/zyrconpay/aegisgate/orchestrator/service/RedisStateService.java)] utiliza llaves con la sintaxis `payment:3ds:events:{transactionId}`. El uso de corchetes `{}` fuerza a Redis Cluster a enrutar todas las llaves de la misma transacción al mismo shard, permitiendo ejecuciones atómicas de scripts Lua [[converge.lua](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-orchestrator/src/main/resources/scripts/converge.lua)].
-* **Server-Sent Events (SSE)**: Expone el endpoint `/api/v1/payments/{transactionId}/status-stream` mediante `Flux<ServerSentEvent<VerificationEventSet>>` en [[TransactionQueryController.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-orchestrator/src/main/java/com/zyrconpay/aegisgate/orchestrator/controller/TransactionQueryController.java)] para actualización reactiva en vivo en clientes web.
+* **Redis Cluster Hashtags & Script Lua**: [[RedisStateService.java](aegisgate-orchestrator/src/main/java/com/zyrconpay/aegisgate/orchestrator/service/RedisStateService.java)] utiliza llaves con la sintaxis `payment:3ds:events:{transactionId}`. El uso de corchetes `{}` fuerza a Redis Cluster a enrutar todas las llaves de la misma transacción al mismo shard, permitiendo ejecuciones atómicas de scripts Lua [[converge.lua](aegisgate-orchestrator/src/main/resources/scripts/converge.lua)].
+* **Server-Sent Events (SSE)**: Expone el endpoint `/api/v1/payments/{transactionId}/status-stream` mediante `Flux<ServerSentEvent<VerificationEventSet>>` en [[TransactionQueryController.java](aegisgate-orchestrator/src/main/java/com/zyrconpay/aegisgate/orchestrator/controller/TransactionQueryController.java)] para actualización reactiva en vivo en clientes web.
 
 ---
 
@@ -233,8 +236,8 @@ AegisGate ha sido diseñado para operar con tolerancia a fallos en ambientes de 
 | Caso Borde (Edge Case) | Comportamiento del Sistema | Mecanismo de Mitigación |
 | :--- | :--- | :--- |
 | **Llegada Tardía de Intent (Webhook primero)** | El webhook llega antes que la intención de pago. | Redis Set registra `3DS_WEBHOOK_RECEIVED:SUCCESS` con TTL de 600s. Cuando llega el intent posterior, el script Lua detecta la presencia de ambos y marca el estado como `CONVERGED_VERIFIED`. |
-| **Firma HMAC Inválida o Alterada** | Un atacante intenta forzar un callback simulado. | [[SignatureValidationService.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-ingress/src/main/java/com/zyrconpay/aegisgate/ingress/service/SignatureValidationService.java)] rechaza la petición en el Ingress Gateway con `HTTP 401 Unauthorized`. El evento nunca llega a Kafka ni a Redis. |
-| **Intento de Bypass Directo** | Se intenta llamar a `POST /authorize` sin tokens válidos. | [[converge.lua](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/aegisgate-orchestrator/src/main/resources/scripts/converge.lua)] evalúa el conjunto. Si no están ambos tokens, retorna `-1` o `-2`, lanzando `SecurityBypassException` y retornando `HTTP 403 Forbidden`. |
+| **Firma HMAC Inválida o Alterada** | Un atacante intenta forzar un callback simulado. | [[SignatureValidationService.java](aegisgate-ingress/src/main/java/com/zyrconpay/aegisgate/ingress/service/SignatureValidationService.java)] rechaza la petición en el Ingress Gateway con `HTTP 401 Unauthorized`. El evento nunca llega a Kafka ni a Redis. |
+| **Intento de Bypass Directo** | Se intenta llamar a `POST /authorize` sin tokens válidos. | [[converge.lua](aegisgate-orchestrator/src/main/resources/scripts/converge.lua)] evalúa el conjunto. Si no están ambos tokens, retorna `-1` o `-2`, lanzando `SecurityBypassException` y retornando `HTTP 403 Forbidden`. |
 | **Reintentos y Duplicados de Webhook** | Payway reenvía el mismo webhook múltiples veces. | La instrucción Lua `SADD` es idempotente por definición en Redis Set ($O(1)$). Los duplicados no alteran el estado ni duplican eventos. |
 | **Rotación de Llaves en Vault sin Downtime** | Se actualiza la secret key de un merchant en Vault. | Caffeine Cache refresca en segundo plano la llave expirada a los 240 segundos (`refreshAfterWrite`) sin bloquear las peticiones de validación entrantes. |
 | **Desvío de Reloj o Abandono de Carrito** | El usuario abandona el checkout sin completar 3DS. | La llave en Redis expira automáticamente a los 600 segundos (10 minutos), liberando memoria de forma autónoma sin acumular basura. |
@@ -377,15 +380,15 @@ mvn test
 ```
 
 ### 1. Pruebas de Fronteras Arquitectónicas (ArchUnit)
-El archivo [[AegisGateBoundaryTest.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/tests/src/test/java/com/zyrconpay/aegisgate/structural/AegisGateBoundaryTest.java)] valida automáticamente las siguientes reglas en el proceso de build:
+El archivo [[AegisGateBoundaryTest.java](tests/src/test/java/com/zyrconpay/aegisgate/structural/AegisGateBoundaryTest.java)] valida automáticamente las siguientes reglas en el proceso de build:
 * `testModuleBoundaries()`: Garantiza que la capa de `ingress` no tenga dependencias directas con clases del `orchestrator`.
 * `testDirectPaymentIsolation()`: Verifica que el paquete `directpayment` tenga totalmente prohibido importar componentes del `orchestrator`.
 * `testIngressDatabaseIsolation()`: Asegura que `ingress` no cargue librerías JPA, Hibernate ni JDBC en su classpath.
 
 ### 2. Pruebas de Integración con Testcontainers
-Los tests integrados ([[US1_TransactionFlowTest.java](file:///e:/Propios/ZyrconPay/zyrconpay-aegisgate/tests/src/test/java/com/zyrconpay/aegisgate/integration/US1_TransactionFlowTest.java)]) levantan contenedores reales de **Redis 7 Alpine** y **Confluent Kafka 7.4.0** mediante `Testcontainers` para validar flujos asincrónicos reales con `Awaitility`.
+Los tests integrados ([[US1_TransactionFlowTest.java](tests/src/test/java/com/zyrconpay/aegisgate/integration/US1_TransactionFlowTest.java)]) levantan contenedores reales de **Redis 7 Alpine** y **Confluent Kafka 7.4.0** mediante `Testcontainers` para validar flujos asincrónicos reales con `Awaitility`.
 
-### 3. Mutation Testing con Pitest (>95%)
+### 3. Mutation Testing con Pitest (objetivo: >95%)
 Para garantizar que las pruebas verdaderamente validen la lógica de negocio y no solo incrementen el coverage de líneas, el plugin Pitest ejecuta mutaciones de bytecode en clases críticas de orquestación y seguridad.
 ```bash
 mvn pitest:mutationCoverage
